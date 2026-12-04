@@ -65,6 +65,58 @@ bool ScanManager::running() const
     return (m_thread && m_thread->isRunning()) || (m_remoteLister && !m_remoteLister->isFinished());
 }
 
+std::shared_ptr<Folder> ScanManager::findInCache(const QString &path)
+{
+    /* CHECK CACHE
+     *   user wants: /usr/local/
+     *   cached:     /usr/
+     */
+
+    QMutableListIterator<std::shared_ptr<Folder>> it(m_cache);
+    while (it.hasNext()) {
+        auto folder = it.next();
+        const QString cachePath = folder->decodedName();
+
+        if (!path.startsWith(cachePath)) { // then the cached tree cannot contain the requested path
+            continue;
+        }
+
+        // then whole tree already scanned, find a pointer to the requested branch
+        qCDebug(FILELIGHT_LOG) << "Cache-hit: " << cachePath;
+        QList<QStringView> split = QStringView(path).mid(cachePath.length()).split(QLatin1Char('/'));
+        std::shared_ptr<Folder> d = folder;
+
+        while (!split.isEmpty() && d != nullptr) { // if NULL we have got lost so abort!!
+            if (split.first().isEmpty()) { // found the dir
+                break;
+            }
+            QString s = split.first() % QLatin1Char('/'); // % is the string concatenation operator for QStringBuilder
+
+            QListIterator<std::shared_ptr<File>> fileIt(d->files);
+            d = nullptr;
+            while (fileIt.hasNext()) {
+                auto subfolder = fileIt.next();
+                if (s == subfolder->decodedName()) {
+                    d = std::dynamic_pointer_cast<Folder>(subfolder);
+                    break;
+                }
+            }
+
+            split.pop_front();
+        }
+
+        if (d) {
+            return d;
+        }
+        // something went wrong, we couldn't find the folder we were expecting
+        qCWarning(FILELIGHT_LOG) << "Didn't find " << path << " in the cache!\n";
+        it.remove();
+        Q_EMIT aboutToEmptyCache();
+    }
+
+    return nullptr;
+}
+
 bool ScanManager::start(const QUrl &url)
 {
     QMutexLocker locker(&m_mutex); // The m_mutex gets released once locker is destroyed (goes out of scope).
@@ -115,6 +167,20 @@ bool ScanManager::start(const QUrl &url)
     }
 
 #ifndef Q_OS_WINDOWS
+    if (const auto cached = findInCache(path)) {
+        qCDebug(FILELIGHT_LOG) << "Found cache-handle, generating map..";
+        Q_EMIT branchCacheHit(cached);
+        return true;
+    }
+
+    const auto components = QStringView(path).split(u'/');
+    for (const auto &folder : m_cache) {
+        const QString cachePath = folder->decodedName();
+        if (!path.startsWith(cachePath)) {
+            continue;
+        }
+    }
+
     if (!m_dispatch->isReady()) {
         // Let's try again once ready.
         connect(m_dispatch.get(), &Dispatch::ready, this, [this, url] {

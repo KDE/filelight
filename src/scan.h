@@ -74,6 +74,9 @@ Q_SIGNALS:
     void aborted();
 
 private:
+    /*! Find the given path in the cache. Returns a complete tree or nullptr if not found. */
+    std::shared_ptr<Folder> findInCache(const QString &path);
+
     std::atomic_bool m_abort;
     QAtomicInt m_files;
     QAtomicInteger<size_t> m_totalSize;
