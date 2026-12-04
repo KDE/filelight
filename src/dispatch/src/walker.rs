@@ -7,10 +7,68 @@ use std::path::PathBuf;
 use std::sync::Arc;
 use std::{os::fd::OwnedFd, sync::Mutex};
 
+use rustix::fs::AtFlags;
+use rustix::fs::FileType;
+use rustix::fs::statat;
+use rustix::fs::{Dir, Mode, OFlags};
 use rustix::io::write;
 use rustix::pipe::{PipeFlags, fcntl_setpipe_size, pipe_with};
 use zbus::{fdo, interface, object_server::SignalEmitter, zvariant};
 
+/// `stx_blocks` is expressed in units of 512 bytes
+const BLOCK_SIZE: u64 = 512;
+
+fn list_dir(path: &Path) -> rustix::io::Result<()> {
+    // The Dir closes the fd on drop.
+    let mut dir = rustix::fs::open(
+        path,
+        OFlags::DIRECTORY | OFlags::RDONLY | OFlags::CLOEXEC,
+        Mode::empty(),
+    )
+    .and_then(Dir::new)?;
+
+    while let Some(entry) = dir.read() {
+        let entry = match entry {
+            Ok(entry) => entry,
+            Err(errno) => {
+                eprintln!("Failed to read directory entry: {}", errno);
+                break;
+            }
+        };
+
+        let statbuf = match dir
+            .fd()
+            .and_then(|dirfd| statat(dirfd, entry.file_name(), AtFlags::SYMLINK_NOFOLLOW))
+        {
+            Ok(statbuf) => statbuf,
+            Err(errno) => {
+                eprintln!("Failed to stat entry: {}", errno);
+                break;
+            }
+        };
+
+        let file_type = FileType::from_raw_mode(u32::from(statbuf.st_mode));
+
+        let name = entry.file_name();
+        let is_skippable = file_type.is_symlink()
+            || file_type.is_char_device()
+            || file_type.is_block_device()
+            || file_type.is_fifo()
+            || file_type.is_socket();
+        // TODO: ignoring duplication of hardlinks for now
+        let is_dir = file_type.is_dir();
+        let is_file = file_type.is_file();
+        let size = (statbuf.st_size as u64) * BLOCK_SIZE;
+
+        println!("Name: {:?}", name);
+        println!("Is skippable: {}", is_skippable);
+        println!("Is dir: {}", is_dir);
+        println!("Is file: {}", is_file);
+        println!("Size: {}", size);
+    }
+
+    Ok(())
+}
 
 #[derive(Clone, Default)]
 pub struct WalkOptions {
@@ -50,6 +108,8 @@ impl Walker {
             .stream_write
             .lock()
             .expect("Failed to lock stream_write") = Some(stream_write);
+
+        list_dir(Path::new(&self.path)).expect("Failed to list directory");
 
         return Ok(stream_read.into());
     }
