@@ -4,7 +4,10 @@
 #include "dispatch.h"
 
 #include <QCoreApplication>
+#include <QDBusServer>
 #include <QDebug>
+#include <QProcess>
+#include <QStandardPaths>
 
 #include "filelight_debug.h"
 
@@ -12,6 +15,13 @@ using namespace Qt::StringLiterals;
 
 Dispatch::Dispatch(QObject *parent)
     : QObject(parent)
+    , m_server([this] -> QDBusServer * {
+        auto server = new QDBusServer(this);
+        connect(server, &QDBusServer::newConnection, this, [this](const QDBusConnection &connection) {
+            qWarning() << "New D-Bus connection established!";
+        });
+        return server;
+    }())
     , m_process([this] -> QProcess * {
         // The dispatch binary lives next to the GUI binary; a dev override is possible via env.
         const auto binary = []() -> QString {
@@ -36,6 +46,9 @@ Dispatch::Dispatch(QObject *parent)
             qCFatal(FILELIGHT_LOG) << "Dispatch process error:" << error << m_process->errorString();
         });
         process->start();
+        // Hand our server address over on stdin, then close the channel (the binary reads until EOF).
+        process->write(m_server->address().toUtf8());
+        process->closeWriteChannel();
         return process;
     }())
 {

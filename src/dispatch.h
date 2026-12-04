@@ -4,7 +4,9 @@
 #pragma once
 
 #include <QObject>
-#include <QProcess>
+
+class QDBusServer;
+class QProcess;
 
 class Dispatch : public QObject
 {
@@ -13,5 +15,6 @@ public:
     explicit Dispatch(QObject *parent = nullptr);
 
 private:
+    QDBusServer *m_server;
     QProcess *m_process;
 };

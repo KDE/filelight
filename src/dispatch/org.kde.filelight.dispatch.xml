@@ -1,0 +1,36 @@
+<!DOCTYPE node PUBLIC "-//freedesktop//DTD D-BUS Object Introspection 1.0//EN"
+                      "http://www.freedesktop.org/standards/dbus/1.0/introspect.dtd">
+<!--
+  SPDX-License-Identifier: CC0-1.0
+  SPDX-FileCopyrightText: none
+-->
+<node>
+  <!--
+    org.kde.filelight.dispatch:
+    The interface of the dispatch subprocess. The main process calls this interface to initiate a walk.
+  -->
+  <interface name="org.kde.filelight.dispatch">
+    <!--
+      Walk:
+      @path: The path to walk.
+      @crossFilesystemBoundaries: Whether to cross filesystem boundaries.
+      @excludePaths: Paths to exclude from the walk.
+      @scanRemoteMounts: Whether to scan remote mounts.
+      @walker: The object path of the walker's org.kde.filelight.walker interface. The walk
+               starts when the walker's Start method is called.
+      @streamFd: The read end of an anonymous pipe the walker streams CBOR data into (one
+                 array-of-blocks item per batch, concatenated). Read it continuously; the
+                 walker closes it (EOF) when the walk is finished. Use the walker's Snapshot
+                 and Continue methods to cut the byte stream into chunks at item boundaries.
+
+      Initiates a recursive walk of the specified path.
+    -->
+    <method name="Walk">
+      <arg type="s" name="path" direction="in"/>
+      <arg type="b" name="crossFilesystemBoundaries" direction="in"/>
+      <arg type="as" name="excludePaths" direction="in"/>
+      <arg type="b" name="scanRemoteMounts" direction="in"/>
+      <arg type="o" name="walker" direction="out"/>
+    </method>
+  </interface>
+</node>

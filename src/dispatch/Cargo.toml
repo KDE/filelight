@@ -11,3 +11,4 @@ authors.workspace = true
 [dependencies]
 rustix = { version = "1", features = ["process", "std"] }
 tokio = { version = "1", features = ["macros", "rt-multi-thread", "sync", "fs", "signal"] }
+zbus = { version = "5", default-features = false, features = ["tokio", "p2p"] }
