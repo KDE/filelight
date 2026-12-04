@@ -71,6 +71,12 @@ if(ECM_VERSION VERSION_GREATER_EQUAL "6.33.0")
 endif()
 include_directories(src)
 
+if(NOT WIN32)
+    find_package(Corrosion REQUIRED)
+    corrosion_import_crate(MANIFEST_PATH Cargo.toml)
+    corrosion_install(TARGETS filelight-dispatch ${KDE_INSTALL_TARGETS_DEFAULT_ARGS})
+endif()
+
 add_subdirectory(src)
 add_subdirectory(misc)
 if(BUILD_TESTING)
