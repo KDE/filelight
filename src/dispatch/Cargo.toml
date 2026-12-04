@@ -1,0 +1,9 @@
+# SPDX-License-Identifier: BSD-2-Clause
+# SPDX-FileCopyrightText: 2026 Harald Sitter <sitter@kde.org>
+
+[package]
+name = "filelight-dispatch"
+edition = "2024"
+description = "Dispatches tasks for Filelight"
+version.workspace = true
+authors.workspace = true

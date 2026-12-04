@@ -1,0 +1,10 @@
+# SPDX-License-Identifier: BSD-2-Clause
+# SPDX-FileCopyrightText: 2026 Harald Sitter <sitter@kde.org>
+
+[workspace]
+resolver = "3"
+members = ["src/dispatch"]
+
+[workspace.package]
+version = "1.0.0"
+authors = ["Harald Sitter <sitter@kde.org>"]
