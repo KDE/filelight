@@ -263,6 +263,9 @@ DispatchLister::DispatchLister(const QString &rootPath, const QDBusObjectPath &p
 {
     // Seal the current stream pipe every 32 ms and take the next one: this chunks the
     // stream and paces the progress updates.
+    // We do this here because it is essentially the GUI update rate that gives us cadence.
+    // It is also much simpler to chunk-on-interrupt instead of trying to chunk on the backend,
+    // it'd have to consider backpressure and all sorts of nonesense.
     auto snapshotTimer = new QTimer(this);
     snapshotTimer->setInterval(32ms);
     connect(snapshotTimer, &QTimer::timeout, this, [this] {
@@ -276,6 +279,7 @@ DispatchLister::DispatchLister(const QString &rootPath, const QDBusObjectPath &p
 
 void DispatchLister::start()
 {
+    m_benchmarkTimer.start();
     connect(&m_walker, &OrgKdeFilelightWalkerInterface::Error, this, [](int code, const QString &message) {
         qCCritical(FILELIGHT_LOG) << "Walker error:" << code << message;
     });
@@ -368,6 +372,7 @@ void DispatchLister::readPipe(const QDBusPendingReply<QDBusUnixFileDescriptor> &
                 }
                 m_folders.clear();
 
+                qCDebug(FILELIGHT_LOG) << "DispatchLister finished in" << m_benchmarkTimer.elapsed() << "ms.";
                 m_finished = true;
                 Q_EMIT finished();
                 return;

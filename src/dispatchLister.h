@@ -44,6 +44,8 @@ private:
     void readPipe(const QDBusPendingReply<QDBusUnixFileDescriptor> &reply);
     void onNextPipe(int fd);
 
+    QElapsedTimer m_benchmarkTimer;
+
     OrgKdeFilelightWalkerInterface m_walker;
     std::optional<QFuture<void>> m_readerFuture;
 
