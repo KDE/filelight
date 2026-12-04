@@ -14,6 +14,7 @@
 #include "fileTree.h"
 #include "filelight_debug.h"
 
+using namespace std::chrono_literals;
 using namespace Qt::StringLiterals;
 
 namespace
@@ -42,6 +43,11 @@ QDebug operator<<(QDebug debug, const WalkerBlock &b)
 {
     // The folder's own component of a key, including the trailing slash, e.g. "b/" for "/a/b/".
     return key.mid(key.lastIndexOf(u'/', -2) + 1);
+}
+
+[[nodiscard]] QString parentKeyOf(const QString &key)
+{
+    return key.left(key.lastIndexOf(u'/', -2) + 1);
 }
 
 // This is our shared buffer for keys. It is used to avoid repeat allocation of buffers we know will not
@@ -255,14 +261,24 @@ DispatchLister::DispatchLister(const QString &rootPath, const QDBusObjectPath &p
     , m_walker(QString{}, path.path(), connection)
     , m_rootKey(folderKey(rootPath))
 {
+    // Seal the current stream pipe every 32 ms and take the next one: this chunks the
+    // stream and paces the progress updates.
+    auto snapshotTimer = new QTimer(this);
+    snapshotTimer->setInterval(32ms);
+    connect(snapshotTimer, &QTimer::timeout, this, [this] {
+        if (m_nextWatcher.has_value()) { // still waiting on last one
+            return;
+        }
+        readPipe(m_walker.Next());
+    });
+    snapshotTimer->start();
 }
 
 void DispatchLister::start()
 {
-    connect(&m_walker, &OrgKdeFilelightWalkerInterface::Finished, this, [this] {
-        m_finishedSeen = true;
+    connect(&m_walker, &OrgKdeFilelightWalkerInterface::Error, this, [](int code, const QString &message) {
+        qCCritical(FILELIGHT_LOG) << "Walker error:" << code << message;
     });
-
     readPipe(m_walker.Start());
 }
 
@@ -322,10 +338,41 @@ std::pair<quint32, quint64> DispatchLister::handleBlock(const WalkerBlock &block
 
 void DispatchLister::readPipe(const QDBusPendingReply<QDBusUnixFileDescriptor> &reply)
 {
-    auto watcher = new QDBusPendingCallWatcher(reply, this);
-    connect(watcher, &QDBusPendingCallWatcher::finished, this, [this, watcher, reply]() {
-        watcher->deleteLater();
+    m_nextWatcher = new QDBusPendingCallWatcher(reply, this);
+    connect(m_nextWatcher.value(), &QDBusPendingCallWatcher::finished, this, [this, reply]() {
+        m_nextWatcher.value()->deleteLater();
+        m_nextWatcher.reset();
+
         if (reply.isError()) {
+            if (reply.error().type() == QDBusError::Disconnected && reply.error().message() == "org.kde.filelight.walker.Finished"_L1) {
+                // Assemble the final folder tree.
+                QMutexLocker locker(&m_mutex);
+
+                Q_ASSERT(m_root);
+                QList<QString> keys = m_folders.keys();
+                std::ranges::stable_sort(keys, std::greater{});
+                for (const auto &key : std::as_const(keys)) {
+                    if (key == m_rootKey) {
+                        continue;
+                    }
+                    auto parent = m_folders.value(parentKeyOf(key));
+                    if (!parent) {
+                        qWarning() << "DispatchLister: no parent folder for" << key << "; dropping it";
+                        continue;
+                    }
+                    parent->append(m_folders.value(key));
+                }
+                // Sort every folder's children by size, like LocalLister does when a scan completes.
+                for (auto &folder : m_folders) {
+                    std::ranges::stable_sort(folder->files, std::greater{}, &File::size);
+                }
+                m_folders.clear();
+
+                m_finished = true;
+                Q_EMIT finished();
+                return;
+            }
+
             qCWarning(FILELIGHT_LOG) << "Walker start error:" << reply.error().message();
             return;
         }
@@ -337,6 +384,7 @@ void DispatchLister::onNextPipe(int fd)
 {
     m_readerFuture = QtConcurrent::run([this, fd] {
         QMutexLocker locker(&m_mutex);
+
         const QByteArray chunk = [fd] {
             QFile file;
             if (!file.open(fd, QIODevice::ReadOnly, QFileDevice::AutoCloseHandle)) {
@@ -346,31 +394,15 @@ void DispatchLister::onNextPipe(int fd)
             return file.readAll();
         }();
         if (!chunk.isEmpty()) {
-            qCWarning(FILELIGHT_LOG) << "Read chunk:" << chunk;
-
             quint32 count = 0; // counted files in this chunk
             quint64 size = 0U; // their size
             BlockReader reader(chunk);
             for (const auto &block : reader.parseChunk()) {
-                qCWarning(FILELIGHT_LOG) << "Parsed block:" << block;
                 const auto [blockCount, blockSize] = handleBlock(block);
                 count += blockCount;
                 size += blockSize;
             }
             Q_EMIT next(count, size);
         }
-
-        QMetaObject::invokeMethod(
-            this,
-            [this] {
-                qCWarning(FILELIGHT_LOG) << "Invoking next pipe check." << m_finishedSeen;
-                if (m_finishedSeen) {
-                    m_finished = true;
-                    Q_EMIT finished();
-                    return;
-                }
-                readPipe(m_walker.Next());
-            },
-            Qt::QueuedConnection);
     });
 }

@@ -143,10 +143,13 @@ bool ScanManager::start(const QUrl &url)
         connect(m_dispatchLister.get(), &DispatchLister::finished, this, [this] {
             qCWarning(FILELIGHT_LOG) << "DispatchLister finished.";
             m_dispatchLister->deleteLater();
+
             const auto root = m_dispatchLister->root();
             Q_ASSERT(root);
             m_totalSize = root->size();
             cacheTree(root);
+
+            m_dispatchLister.reset();
             Q_EMIT runningChanged();
         });
         m_dispatchLister->start();

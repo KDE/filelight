@@ -48,8 +48,8 @@ private:
     std::optional<QFuture<void>> m_readerFuture;
 
     QString m_rootKey;
-    bool m_finishedSeen = false;
     bool m_finished = false;
+    std::optional<QDBusPendingCallWatcher *> m_nextWatcher; // only set when we are currently waiting
 
     QMutex m_mutex; // guards m_folders and m_root
     QHash<QString, std::shared_ptr<Folder>> m_folders;
