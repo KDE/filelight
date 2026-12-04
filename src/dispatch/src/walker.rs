@@ -18,6 +18,16 @@ use zbus::{fdo, interface, object_server::SignalEmitter, zvariant};
 /// `stx_blocks` is expressed in units of 512 bytes
 const BLOCK_SIZE: u64 = 512;
 
+#[derive(Debug)]
+pub struct BlockEntry {
+    pub name: String,
+    pub is_skippable: bool,
+    pub is_duplicate: bool,
+    pub is_dir: bool,
+    pub is_file: bool,
+    pub size: u64,
+}
+
 fn list_dir(path: &Path) -> rustix::io::Result<()> {
     // The Dir closes the fd on drop.
     let mut dir = rustix::fs::open(
@@ -35,6 +45,11 @@ fn list_dir(path: &Path) -> rustix::io::Result<()> {
                 break;
             }
         };
+
+        let name = entry.file_name().to_bytes();
+        if name == b"." || name == b".." {
+            continue;
+        }
 
         let statbuf = match dir
             .fd()
@@ -55,16 +70,21 @@ fn list_dir(path: &Path) -> rustix::io::Result<()> {
             || file_type.is_block_device()
             || file_type.is_fifo()
             || file_type.is_socket();
-        // TODO: ignoring duplication of hardlinks for now
         let is_dir = file_type.is_dir();
         let is_file = file_type.is_file();
         let size = (statbuf.st_size as u64) * BLOCK_SIZE;
 
-        println!("Name: {:?}", name);
-        println!("Is skippable: {}", is_skippable);
-        println!("Is dir: {}", is_dir);
-        println!("Is file: {}", is_file);
-        println!("Size: {}", size);
+        let block_entry = BlockEntry {
+            name: name.to_string_lossy().into_owned(),
+            is_skippable,
+            // TODO: ignoring duplication of hardlinks for now
+            is_duplicate: false,
+            is_dir,
+            is_file,
+            size,
+        };
+
+        println!("{:?}", block_entry);
     }
 
     Ok(())
