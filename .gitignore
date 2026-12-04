@@ -32,3 +32,4 @@ CMakeLists.txt.user*
 src/qml/qml.generated.qrc
 /.vscode/
 target/
+.qmlls.ini
