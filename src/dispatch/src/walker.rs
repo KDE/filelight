@@ -83,7 +83,7 @@ fn list_dir(path: &Path) -> rustix::io::Result<Vec<BlockEntry>> {
             || file_type.is_socket();
         let is_dir = file_type.is_dir();
         let is_file = file_type.is_file();
-        let size = (statbuf.st_size as u64) * BLOCK_SIZE;
+        let size = (statbuf.st_blocks as u64) * BLOCK_SIZE;
 
         let block_entry = BlockEntry {
             name: name.to_string_lossy().into_owned(),
