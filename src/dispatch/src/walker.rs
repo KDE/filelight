@@ -13,12 +13,14 @@ use rustix::fs::statat;
 use rustix::fs::{Dir, Mode, OFlags};
 use rustix::io::write;
 use rustix::pipe::{PipeFlags, fcntl_setpipe_size, pipe_with};
+use serde::Serialize;
 use zbus::{fdo, interface, object_server::SignalEmitter, zvariant};
 
 /// `stx_blocks` is expressed in units of 512 bytes
 const BLOCK_SIZE: u64 = 512;
 
-#[derive(Debug)]
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
 pub struct BlockEntry {
     pub name: String,
     pub is_skippable: bool,
@@ -28,7 +30,14 @@ pub struct BlockEntry {
     pub size: u64,
 }
 
-fn list_dir(path: &Path) -> rustix::io::Result<()> {
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Block {
+    pub path: String,
+    pub entries: Vec<BlockEntry>,
+}
+
+fn list_dir(path: &Path) -> rustix::io::Result<Vec<BlockEntry>> {
     // The Dir closes the fd on drop.
     let mut dir = rustix::fs::open(
         path,
@@ -37,6 +46,7 @@ fn list_dir(path: &Path) -> rustix::io::Result<()> {
     )
     .and_then(Dir::new)?;
 
+    let mut blocks: Vec<BlockEntry> = Vec::new();
     while let Some(entry) = dir.read() {
         let entry = match entry {
             Ok(entry) => entry,
@@ -84,10 +94,10 @@ fn list_dir(path: &Path) -> rustix::io::Result<()> {
             size,
         };
 
-        println!("{:?}", block_entry);
+        blocks.push(block_entry);
     }
 
-    Ok(())
+    Ok(blocks)
 }
 
 #[derive(Clone, Default)]
@@ -122,16 +132,29 @@ impl Walker {
         let (stream_read, stream_write) = pipe_with(PipeFlags::CLOEXEC)
             .map_err(|_| fdo::Error::Failed("Failed to create pipe".into()))?;
 
-        write(&stream_write, b"Hello, Filelight!\n")
+        let entries = list_dir(Path::new(&self.path)).expect("Failed to list directory");
+
+        let block = Block {
+            path: self.path.clone(),
+            entries,
+        };
+
+        println!("{:?}", block);
+
+        let mut encode_buf: Vec<u8> = Vec::new();
+        ciborium::ser::into_writer(std::slice::from_ref(&block), &mut encode_buf)
+            .expect("CBOR encoding of blocks cannot fail");
+        write(&stream_write, &encode_buf)
             .map_err(|_| fdo::Error::Failed("Failed to write to pipe".into()))?;
-        *self
-            .stream_write
-            .lock()
-            .expect("Failed to lock stream_write") = Some(stream_write);
 
-        list_dir(Path::new(&self.path)).expect("Failed to list directory");
+        drop(stream_write);
 
-        return Ok(stream_read.into());
+        // *self
+        //     .stream_write
+        //     .lock()
+        //     .expect("Failed to lock stream_write") = Some(stream_write);
+
+        Ok(stream_read.into())
     }
 
     #[zbus(name = "Next")]

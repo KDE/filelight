@@ -9,6 +9,9 @@ version.workspace = true
 authors.workspace = true
 
 [dependencies]
+ciborium = "0"
 rustix = { version = "1", features = ["fs", "pipe", "process", "std"] }
+serde = { version = "1", features = ["derive"] }
 tokio = { version = "1", features = ["macros", "rt-multi-thread", "sync", "fs", "signal"] }
 zbus = { version = "5", default-features = false, features = ["tokio", "p2p"] }
+

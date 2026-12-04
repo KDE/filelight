@@ -97,7 +97,7 @@ OrgKdeFilelightWalkerInterface *Dispatch::makeWalker(const QDBusObjectPath &path
             return;
         }
 
-        qDebug() << file.readLine();
+        qDebug() << file.readAll();
         walker->Next();
     });
     return walker;
