@@ -61,7 +61,9 @@ else()
             ${DBUS_SRCS}
             posixWalker.cpp
             dispatch.cpp
+            dispatchLister.cpp
     )
+    target_link_libraries(filelightInternal Qt6::Concurrent)
 endif()
 target_link_libraries(filelightInternal
     Qt6::Gui

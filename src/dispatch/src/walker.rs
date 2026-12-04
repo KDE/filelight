@@ -68,6 +68,7 @@ fn list_dir(path: &Path) -> rustix::io::Result<Vec<BlockEntry>> {
             Ok(statbuf) => statbuf,
             Err(errno) => {
                 eprintln!("Failed to stat entry: {}", errno);
+                // TODO: handle this somehow???
                 break;
             }
         };
@@ -148,6 +149,7 @@ impl Walker {
             .map_err(|_| fdo::Error::Failed("Failed to write to pipe".into()))?;
 
         drop(stream_write);
+        emitter.finished().await?;
 
         // *self
         //     .stream_write

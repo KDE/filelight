@@ -24,7 +24,7 @@ public:
 
     [[nodiscard]] QDBusPendingReply<QDBusObjectPath> walk(const QString &path);
 
-    [[nodiscard]] OrgKdeFilelightWalkerInterface *makeWalker(const QDBusObjectPath &path);
+    [[nodiscard]] QDBusConnection connection() const;
 
 Q_SIGNALS:
     void ready();

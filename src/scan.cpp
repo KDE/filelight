@@ -17,6 +17,7 @@
 #include <QStringBuilder>
 
 #include "dispatch.h"
+#include "dispatchLister.h"
 #include "memory.h"
 
 namespace Filelight
@@ -48,6 +49,19 @@ ScanManager::~ScanManager()
 
 bool ScanManager::running() const
 {
+#ifndef Q_OS_WINDOWS
+    if (m_remoteLister && !m_remoteLister->isFinished()) {
+        qCDebug(FILELIGHT_LOG) << "RemoteLister still running.";
+        return true;
+    }
+    if (m_dispatchLister && !m_dispatchLister->isFinished()) {
+        qCDebug(FILELIGHT_LOG) << "DispatchLister still running.";
+        return true;
+    }
+    qCInfo(FILELIGHT_LOG) << "Scan no longer running.";
+    return false;
+#endif
+
     return (m_thread && m_thread->isRunning()) || (m_remoteLister && !m_remoteLister->isFinished());
 }
 
@@ -121,7 +135,21 @@ bool ScanManager::start(const QUrl &url)
         }
 
         qWarning() << "Now walking via" << reply.value();
-        auto walker = m_dispatch->makeWalker(reply.value());
+        m_dispatchLister = make_shared_qobject<DispatchLister>(path, reply.value(), m_dispatch->connection());
+        connect(m_dispatchLister.get(), &DispatchLister::next, this, [this](quint32 count, quint64 size) {
+            m_files += count;
+            m_totalSize += size;
+        });
+        connect(m_dispatchLister.get(), &DispatchLister::finished, this, [this] {
+            qCWarning(FILELIGHT_LOG) << "DispatchLister finished.";
+            m_dispatchLister->deleteLater();
+            const auto root = m_dispatchLister->root();
+            Q_ASSERT(root);
+            m_totalSize = root->size();
+            cacheTree(root);
+            Q_EMIT runningChanged();
+        });
+        m_dispatchLister->start();
     });
     Q_EMIT runningChanged();
     return true;

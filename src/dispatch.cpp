@@ -78,27 +78,9 @@ Dispatch::~Dispatch()
     return dispatch.Walk(path, config->scanAcrossMounts, config->skipList, config->scanRemoteMounts);
 }
 
-OrgKdeFilelightWalkerInterface *Dispatch::makeWalker(const QDBusObjectPath &path)
+QDBusConnection Dispatch::connection() const
 {
-    auto walker = new OrgKdeFilelightWalkerInterface(QString{}, path.path(), m_connection.value(), this);
-    auto reply = walker->Start();
-    auto watcher = new QDBusPendingCallWatcher(reply, this);
-    connect(watcher, &QDBusPendingCallWatcher::finished, this, [walker, watcher, reply]() {
-        watcher->deleteLater();
-        if (reply.isError()) {
-            qCWarning(FILELIGHT_LOG) << "Walker start error:" << reply.error().message();
-            return;
-        }
-
-        auto pipe = reply.value();
-        QFile file;
-        if (!file.open(pipe.takeFileDescriptor(), QIODevice::ReadOnly, QFileDevice::AutoCloseHandle)) {
-            qCWarning(FILELIGHT_LOG) << "Failed to open pipe for reading.";
-            return;
-        }
-
-        qDebug() << file.readAll();
-        walker->Next();
-    });
-    return walker;
+    return m_connection.value();
 }
+
+#include "dispatch.moc"

@@ -20,6 +20,7 @@
 #include "remoteLister.h"
 
 class Dispatch;
+class DispatchLister;
 class Folder;
 
 namespace Filelight
@@ -84,6 +85,7 @@ private:
 
 #ifndef Q_OS_WINDOWS
     std::shared_ptr<Dispatch> m_dispatch;
+    std::shared_ptr<DispatchLister> m_dispatchLister;
 #endif
 
     Q_DISABLE_COPY_MOVE(ScanManager)
