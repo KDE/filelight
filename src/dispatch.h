@@ -3,6 +3,9 @@
 
 #pragma once
 
+#include <QDBusConnection>
+#include <QDBusObjectPath>
+#include <QDBusPendingReply>
 #include <QObject>
 
 class QDBusServer;
@@ -15,7 +18,15 @@ public:
     explicit Dispatch(QObject *parent = nullptr);
     ~Dispatch() override;
 
+    [[nodiscard]] bool isReady() const;
+
+    [[nodiscard]] QDBusPendingReply<QDBusObjectPath> walk(const QString &path);
+
+Q_SIGNALS:
+    void ready();
+
 private:
     QDBusServer *m_server;
     QProcess *m_process;
+    std::optional<QDBusConnection> m_connection;
 };

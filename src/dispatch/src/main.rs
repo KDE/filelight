@@ -7,6 +7,7 @@ use rustix::process::{Signal, set_parent_process_death_signal};
 use zbus::connection::Builder;
 
 mod dispatch;
+mod walker;
 use dispatch::Dispatch;
 
 const DISPATCH_PATH: &str = "/org/kde/filelight/dispatch";

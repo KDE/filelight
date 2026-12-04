@@ -47,7 +47,19 @@ kconfig_target_kcfg_file(filelightInternal
 if (WIN32)
     target_sources(filelightInternal PRIVATE windowsWalker.cpp windowsWalker.h)
 else()
-    target_sources(filelightInternal PRIVATE posixWalker.cpp posixWalker.h dispatch.cpp)
+    set_source_files_properties(
+        dispatch/org.kde.filelight.dispatch.xml
+        PROPERTIES
+            NO_NAMESPACE ON
+    )
+    qt_add_dbus_interface(DBUS_SRCS dispatch/org.kde.filelight.dispatch.xml org.kde.filelight.dispatch)
+
+    target_sources(filelightInternal
+        PRIVATE
+            ${DBUS_SRCS}
+            posixWalker.cpp
+            dispatch.cpp
+    )
 endif()
 target_link_libraries(filelightInternal
     Qt6::Gui

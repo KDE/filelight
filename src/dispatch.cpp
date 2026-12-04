@@ -9,7 +9,9 @@
 #include <QProcess>
 #include <QStandardPaths>
 
+#include "Config.h"
 #include "filelight_debug.h"
+#include "org.kde.filelight.dispatch.h"
 
 using namespace std::chrono_literals;
 using namespace Qt::StringLiterals;
@@ -19,7 +21,9 @@ Dispatch::Dispatch(QObject *parent)
     , m_server([this] -> QDBusServer * {
         auto server = new QDBusServer(this);
         connect(server, &QDBusServer::newConnection, this, [this](const QDBusConnection &connection) {
-            qWarning() << "New D-Bus connection established!";
+            Q_ASSERT(!m_connection.has_value()); // only one connection expected. gui to helper is a 1:1 relationship
+            m_connection = connection;
+            Q_EMIT ready();
         });
         return server;
     }())
@@ -60,4 +64,16 @@ Dispatch::~Dispatch()
     m_process->disconnect(this); // no longer interested in your shenanigans
     m_process->kill();
     m_process->waitForFinished((250ms).count());
+}
+
+[[nodiscard]] bool Dispatch::isReady() const
+{
+    return m_connection.has_value();
+}
+
+[[nodiscard]] QDBusPendingReply<QDBusObjectPath> Dispatch::walk(const QString &path)
+{
+    OrgKdeFilelightDispatchInterface dispatch(QString{}, u"/org/kde/filelight/dispatch"_s, m_connection.value());
+    const auto config = Config::instance();
+    return dispatch.Walk(path, config->scanAcrossMounts, config->skipList, config->scanRemoteMounts);
 }

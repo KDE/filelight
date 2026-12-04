@@ -100,6 +100,32 @@ bool ScanManager::start(const QUrl &url)
         path += QLatin1Char('/');
     }
 
+#ifndef Q_OS_WINDOWS
+    if (!m_dispatch->isReady()) {
+        // Let's try again once ready.
+        connect(m_dispatch.get(), &Dispatch::ready, this, [this, url] {
+            start(url);
+        });
+        return true;
+    }
+
+    auto reply = m_dispatch->walk(path);
+    auto watcher = new QDBusPendingCallWatcher(reply, this);
+    connect(watcher, &QDBusPendingCallWatcher::finished, this, [this, reply, watcher, path] {
+        watcher->deleteLater();
+        if (reply.isError()) {
+            qCWarning(FILELIGHT_LOG) << "Error while walking path:" << reply.error().message();
+            cacheTree(nullptr);
+            Q_EMIT runningChanged();
+            return;
+        }
+
+        qWarning() << "Now walking via" << reply.value();
+    });
+    Q_EMIT runningChanged();
+    return true;
+#endif
+
     auto *trees = new QList<std::shared_ptr<Folder>>;
 
     /* CHECK CACHE
