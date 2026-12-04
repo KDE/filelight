@@ -31,3 +31,4 @@ CMakeLists.txt.user*
 /.flatpak*
 src/qml/qml.generated.qrc
 /.vscode/
+target/
