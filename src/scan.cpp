@@ -121,6 +121,7 @@ bool ScanManager::start(const QUrl &url)
         }
 
         qWarning() << "Now walking via" << reply.value();
+        auto walker = m_dispatch->makeWalker(reply.value());
     });
     Q_EMIT runningChanged();
     return true;

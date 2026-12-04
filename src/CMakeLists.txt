@@ -49,10 +49,12 @@ if (WIN32)
 else()
     set_source_files_properties(
         dispatch/org.kde.filelight.dispatch.xml
+        dispatch/org.kde.filelight.walker.xml
         PROPERTIES
             NO_NAMESPACE ON
     )
     qt_add_dbus_interface(DBUS_SRCS dispatch/org.kde.filelight.dispatch.xml org.kde.filelight.dispatch)
+    qt_add_dbus_interface(DBUS_SRCS dispatch/org.kde.filelight.walker.xml org.kde.filelight.walker)
 
     target_sources(filelightInternal
         PRIVATE

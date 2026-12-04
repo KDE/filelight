@@ -8,6 +8,8 @@
 #include <QDBusPendingReply>
 #include <QObject>
 
+#include "org.kde.filelight.walker.h"
+
 class QDBusServer;
 class QProcess;
 
@@ -21,6 +23,8 @@ public:
     [[nodiscard]] bool isReady() const;
 
     [[nodiscard]] QDBusPendingReply<QDBusObjectPath> walk(const QString &path);
+
+    [[nodiscard]] OrgKdeFilelightWalkerInterface *makeWalker(const QDBusObjectPath &path);
 
 Q_SIGNALS:
     void ready();
