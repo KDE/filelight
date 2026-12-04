@@ -153,6 +153,7 @@ bool ScanManager::start(const QUrl &url)
             Q_EMIT runningChanged();
         });
         m_dispatchLister->start();
+        Q_EMIT runningChanged();
     });
     Q_EMIT runningChanged();
     return true;
