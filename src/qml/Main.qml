@@ -183,9 +183,7 @@ Kirigami.ApplicationWindow {
 
         function onRunningChanged() {
             // for when the url was set through the c++ side, e.g. as cmdline arg
-            if (ScanManager.running) {
-                makeMap()
-            }
+            makeMap()
         }
 
         function onAborted() {
