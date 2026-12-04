@@ -33,7 +33,9 @@
         closes the current pipe's write end (the reader sees EOF after draining it - that
         EOF ends the current chunk) and replies with the read end of the new pipe. Call
         repeatedly to chunk the stream; read each pipe to EOF.
-        The last pipe is sealed by the finished signal automatically.
+
+        When invoked after the last chunk has been read to EOF a Disconnected error with message
+        "org.kde.filelight.walker.Finished" is returned.
     -->
     <method name="Next">
       <arg type="h" name="streamFd" direction="out"/>
@@ -48,14 +50,6 @@
     <signal name="Error">
       <arg type="i" name="code" direction="out"/>
       <arg type="s" name="message" direction="out"/>
-    </signal>
-    <!--
-        Finished:
-        Emitted when the walker has finished iterating over all items. The last stream pipe
-        is closed at this point (the reader sees EOF after draining it); Next errors from
-        now on.
-    -->
-    <signal name="Finished">
     </signal>
   </interface>
 </node>

@@ -281,7 +281,4 @@ impl Walker {
 
     #[zbus(signal)]
     async fn error(emitter: &SignalEmitter<'_>, code: i32, message: String) -> zbus::Result<()>;
-
-    #[zbus(signal)]
-    async fn finished(emitter: &SignalEmitter<'_>) -> zbus::Result<()>;
 }
