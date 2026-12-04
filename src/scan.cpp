@@ -16,6 +16,7 @@
 #include <QGuiApplication>
 #include <QStringBuilder>
 
+#include "dispatch.h"
 #include "memory.h"
 
 namespace Filelight
@@ -25,6 +26,9 @@ ScanManager::ScanManager(QObject *parent)
     : QObject(parent)
     , m_abort(false)
     , m_files(0)
+#ifndef Q_OS_WINDOWS
+    , m_dispatch(make_shared_qobject<Dispatch>(this))
+#endif
 {
     connect(this, &ScanManager::branchCacheHit, this, &ScanManager::foundCached, Qt::QueuedConnection);
     // Bit aggressive this. Completed is emitted per folder I think.

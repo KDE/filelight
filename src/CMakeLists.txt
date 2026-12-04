@@ -47,7 +47,7 @@ kconfig_target_kcfg_file(filelightInternal
 if (WIN32)
     target_sources(filelightInternal PRIVATE windowsWalker.cpp windowsWalker.h)
 else()
-    target_sources(filelightInternal PRIVATE posixWalker.cpp posixWalker.h)
+    target_sources(filelightInternal PRIVATE posixWalker.cpp posixWalker.h dispatch.cpp)
 endif()
 target_link_libraries(filelightInternal
     Qt6::Gui
