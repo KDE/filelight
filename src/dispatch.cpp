@@ -11,6 +11,7 @@
 
 #include "filelight_debug.h"
 
+using namespace std::chrono_literals;
 using namespace Qt::StringLiterals;
 
 Dispatch::Dispatch(QObject *parent)
@@ -52,4 +53,11 @@ Dispatch::Dispatch(QObject *parent)
         return process;
     }())
 {
+}
+
+Dispatch::~Dispatch()
+{
+    m_process->disconnect(this); // no longer interested in your shenanigans
+    m_process->kill();
+    m_process->waitForFinished((250ms).count());
 }

@@ -13,6 +13,7 @@ class Dispatch : public QObject
     Q_OBJECT
 public:
     explicit Dispatch(QObject *parent = nullptr);
+    ~Dispatch() override;
 
 private:
     QDBusServer *m_server;
