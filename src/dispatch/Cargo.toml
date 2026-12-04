@@ -7,3 +7,6 @@ edition = "2024"
 description = "Dispatches tasks for Filelight"
 version.workspace = true
 authors.workspace = true
+
+[dependencies]
+rustix = { version = "1", features = ["process", "std"] }
