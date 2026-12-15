@@ -2,13 +2,14 @@
 # This file is distributed under the same license as the filelight package.
 #
 # SPDX-FileCopyrightText: 2024-2026 Toms Trasuns <toms.trasuns@posteo.net>
+# SPDX-FileCopyrightText: 2026 Rihards Priedītis <rprieditis@gmail.com>
 msgid ""
 msgstr ""
 "Project-Id-Version: filelight\n"
 "Report-Msgid-Bugs-To: https://bugs.kde.org\n"
 "POT-Creation-Date: 2026-11-19 01:11+0000\n"
-"PO-Revision-Date: 2026-11-11 12:30+0200\n"
-"Last-Translator: Toms Trasuns <toms.trasuns@posteo.net>\n"
+"PO-Revision-Date: 2026-12-13 10:32+0200\n"
+"Last-Translator: Rihards Priedītis <rprieditis@gmail.com>\n"
 "Language-Team: Latvian <kde-i18n-doc@kde.org>\n"
 "Language: lv\n"
 "MIME-Version: 1.0\n"
@@ -61,12 +62,12 @@ msgstr "&Dzēst"
 #, kde-format
 msgctxt "@info:notification"
 msgid "Error while deleting: %1"
-msgstr "Kļūda dzēšot: %1"
+msgstr "Kļūda, dzēšot: %1"
 
 #: src/main.cpp:94
 #, kde-format
 msgid "Graphical disk-usage information"
-msgstr "Diska izlietojuma grafiska reprezentācija"
+msgstr "Grafiska diska lietojuma informācija"
 
 #: src/main.cpp:96
 #, kde-format
@@ -291,7 +292,7 @@ msgstr "Neizdevās izbeigt skenēšanu"
 #, kde-format
 msgctxt "@info:status"
 msgid "No files shown."
-msgstr "Nav datņu, ko parādīt."
+msgstr "Netiek rādīta neviena datne."
 
 #: src/qml/MapPage.qml:45
 #, kde-format
@@ -402,7 +403,7 @@ msgstr[2] "%1 datņu"
 #, kde-format
 msgctxt "part of tooltip indicating that the item under the mouse is clickable"
 msgid "Click to go up to parent directory"
-msgstr "Spiest, lai dotos uz augstāku direktoriju"
+msgstr "Noklikšķiniet, lai pārietu uz vecākmapi"
 
 #: src/qml/MapPage.qml:575
 #, kde-format
