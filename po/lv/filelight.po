@@ -8,7 +8,7 @@ msgstr ""
 "Project-Id-Version: filelight\n"
 "Report-Msgid-Bugs-To: https://bugs.kde.org\n"
 "POT-Creation-Date: 2026-11-19 01:11+0000\n"
-"PO-Revision-Date: 2026-12-13 10:32+0200\n"
+"PO-Revision-Date: 2026-12-23 10:47+0200\n"
 "Last-Translator: Rihards Priedītis <rprieditis@gmail.com>\n"
 "Language-Team: Latvian <kde-i18n-doc@kde.org>\n"
 "Language: lv\n"
@@ -331,13 +331,13 @@ msgstr "Apturēt"
 #, kde-format
 msgctxt "@action"
 msgid "Zoom In"
-msgstr "Pietuvināt"
+msgstr "Tuvināt"
 
 #: src/qml/MapPage.qml:97
 #, kde-format
 msgctxt "@action"
 msgid "Zoom Out"
-msgstr "Attālināt"
+msgstr "Tālināt"
 
 #: src/qml/MapPage.qml:131 src/qml/MapPage.qml:263
 #, kde-format
@@ -429,7 +429,7 @@ msgstr "Pārskats"
 #, kde-format
 msgctxt "@title"
 msgid "Welcome to Filelight"
-msgstr "Laipni lūgti programmā „Filelight“!"
+msgstr "Laipni lūdzam lietotnē „Filelight“!"
 
 #: src/qml/OverviewPage.qml:51
 #, kde-format
